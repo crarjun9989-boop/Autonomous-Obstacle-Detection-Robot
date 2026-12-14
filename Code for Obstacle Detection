@@ -1,0 +1,177 @@
+
+// ==================================================
+// PROJECT: Adaptive Speed and Precision Control
+// Based on Environmental Context
+// Controller: Arduino Uno
+// Motor Driver: L298N
+// Sensor: HC-SR04 Ultrasonic Sensor
+// ==================================================
+
+// Pin Definitions
+#define trigPin 2
+#define echoPin 3
+
+#define ENA 5
+#define ENB 6
+
+#define IN1 8
+#define IN2 9
+#define IN3 10
+#define IN4 11
+
+// Motor speeds
+const int FAST_SPEED = 200;
+const int MEDIUM_SPEED = 120;
+
+// Obstacle thresholds (cm)
+const int SAFE_DISTANCE = 40;
+const int STOP_DISTANCE = 20;
+
+// ==================================================
+// Read Distance from Ultrasonic Sensor
+// ==================================================
+
+long readDistance() {
+
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(trigPin, LOW);
+
+  // Timeout after 30 ms
+  long duration = pulseIn(echoPin, HIGH, 30000);
+
+  // No echo received
+  if (duration == 0) {
+    return 999;
+  }
+
+  long distance = duration * 0.0343 / 2;
+
+  return distance;
+}
+
+// ==================================================
+// Setup
+// ==================================================
+
+void setup() {
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+
+  Serial.begin(9600);
+
+  stopRobot();
+}
+
+// ==================================================
+// Main Loop
+// ==================================================
+
+void loop() {
+
+  int distance = readDistance();
+  int motorSpeed = 0;
+
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+
+  // Adaptive Speed Control
+
+  if (distance > SAFE_DISTANCE) {
+
+    motorSpeed = FAST_SPEED;
+
+  }
+
+  else if (distance > STOP_DISTANCE) {
+
+    motorSpeed = MEDIUM_SPEED;
+
+  }
+
+  else {
+
+    motorSpeed = 0;
+
+  }
+
+  analogWrite(ENA, motorSpeed);
+  analogWrite(ENB, motorSpeed);
+
+  // Obstacle Detection and Avoidance
+
+  if (distance <= STOP_DISTANCE) {
+
+    stopRobot();
+
+    delay(300);
+
+    turnRight();
+
+    delay(400);
+
+    stopRobot();
+
+    delay(200);
+
+  }
+
+  else {
+
+    moveForward();
+
+  }
+
+  delay(50);
+}
+
+// ==================================================
+// Movement Functions
+// ==================================================
+
+void moveForward() {
+
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+
+}
+
+void stopRobot() {
+
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+
+  analogWrite(ENA, 0);
+  analogWrite(ENB, 0);
+
+}
+
+void turnRight() {
+
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+
+}
